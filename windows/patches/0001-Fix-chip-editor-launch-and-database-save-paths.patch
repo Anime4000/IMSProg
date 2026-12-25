@@ -1,0 +1,54 @@
+From 4e0b5dd86fb939f7943daf6b163b40f59c9b5f6f Mon Sep 17 00:00:00 2001
+From: Anime4000 <hitoha4000@outlook.com>
+Date: Sat, 26 Dec 2026 00:52:33 +0800
+Subject: [PATCH] Fix chip editor launch and database save paths
+
+Start IMSProg_editor.exe from the program's own folder on Windows. The relative path only worked when the working directory was that folder, so the editor was not found when IMSProg was started from a shortcut or by opening a .bin file.
+
+In the editor, suggest the user database file when saving. The old code appended "/IMSProg.Dat" to the path of the database file that had been opened, giving ".../IMSProg.Dat/IMSProg.Dat".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ IMSProg_editor/ezp_chip_editor.cpp | 8 +++++---
+ IMSProg_programmer/mainwindow.cpp  | 3 ++-
+ 2 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/IMSProg_editor/ezp_chip_editor.cpp b/IMSProg_editor/ezp_chip_editor.cpp
+index d5bcc141..98dbc215 100644
+--- a/IMSProg_editor/ezp_chip_editor.cpp
++++ b/IMSProg_editor/ezp_chip_editor.cpp
+@@ -482,12 +482,14 @@ void MainWindow::on_actionSave_triggered()
+ 
+        //Saving Qbytearray to file
+        // If IMSProg.dat does not exist in the /.local/share/imsprog/ folder, create this folder
+-       qDebug() << defaultPath <<" ";
+-       if (!QDir(defaultPath).exists()) QDir().mkdir(defaultPath);
++       // IMSProg reads the database from this folder first
++       QString savePath = qApp->property("app/userChipDatabaseFile").toString();
++       qDebug() << savePath;
++       QDir().mkpath(QFileInfo(savePath).absolutePath());
+        ui->statusBar->showMessage("Saving file");
+        fileName = QFileDialog::getSaveFileName(this,
+                                    QString::fromUtf8("Saving file"),
+-                                   (defaultPath + "/IMSProg.Dat"),
++                                   savePath,
+                                    "Data Images (*.Dat);;All files (*.*)");
+        ui->statusBar->showMessage("Current file: " + fileName);
+        QFile file(fileName);
+diff --git a/IMSProg_programmer/mainwindow.cpp b/IMSProg_programmer/mainwindow.cpp
+index c354084a..32fed824 100644
+--- a/IMSProg_programmer/mainwindow.cpp
++++ b/IMSProg_programmer/mainwindow.cpp
+@@ -1914,7 +1914,8 @@ void MainWindow::on_actionChecksum_calculate_triggered()
+ void MainWindow::on_actionEdit_chips_Database_triggered()
+ {
+     #ifdef _WIN32
+-        QString programPath = "./IMSProg_editor.exe";
++        // The working directory is not the program folder when started from a shortcut or by opening a file
++        QString programPath = QDir(QCoreApplication::applicationDirPath()).filePath("IMSProg_editor.exe");
+     #else
+     QString programPath = "./IMSProg_editor";
+     #endif
+-- 
+2.51.0.windows.1
+

@@ -1,0 +1,5 @@
+# The top-level .gitignore ignores every "build/" folder; keep this one in git
+# (with only its .gitkeep) so "cd windows/build && cmake .." works after a clone.
+!/build/
+/build/*
+!/build/.gitkeep

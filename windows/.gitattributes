@@ -1,0 +1,4 @@
+# The upstream sources use CRLF; keep the patches byte-exact so they still apply
+*.patch -text
+*.ico binary
+*.sh text eol=lf
